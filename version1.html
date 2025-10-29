@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OsteoCare Companion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Icon library (lucide-icons or similar) - using simple emojis for now -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --color-primary: #3b82f6; /* blue-500 */
+            --color-secondary: #10b981; /* emerald-500 */
+            --color-danger: #ef4444; /* red-500 */
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent; /* better mobile feel */
+        }
+        .app-container {
+            max-width: 600px; /* Constrain for mobile experience */
+            margin: 0 auto;
+            background-color: #ffffff;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .tab-content { display: none; padding-bottom: 70px; } /* Space for fixed bottom bar */
+        .tab-content.active { display: block; }
+        .pain-scale {
+            background: linear-gradient(90deg, var(--color-secondary) 0%, #f59e0b 50%, var(--color-danger) 100%);
+        }
+        .range-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 4px;
+        }
+        /* Style for the slider thumb */
+        .range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--color-primary);
+            cursor: pointer;
+            border: 3px solid #ffffff;
+            box-shadow: 0 0 3px rgba(0,0,0,0.3);
+        }
+        .range-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--color-primary);
+            cursor: pointer;
+            border: 3px solid #ffffff;
+            box-shadow: 0 0 3px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+<div id="app" class="app-container min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-blue-600 to-blue-800 text-white p-4 shadow-lg sticky top-0 z-10">
+        <h1 class="text-xl font-bold text-center">OsteoCare Companion</h1>
+    </header>
+
+    <!-- Main Content Area (Scrollable) -->
+    <main class="flex-1 overflow-y-auto p-4 pt-6">
+
+        <!-- Dashboard -->
+        <div id="dashboard" class="tab-content active">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">Your Progress</h2>
+            
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="bg-white p-4 rounded-xl shadow-md text-center">
+                    <p id="total-entries" class="text-3xl font-extrabold text-blue-600">0</p>
+                    <p class="text-sm text-gray-500">Total Entries</p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-md text-center">
+                    <p id="avg-pain" class="text-3xl font-extrabold text-red-500">N/A</p>
+                    <p class="text-sm text-gray-500">Avg. Pain (Last 7 Days)</p>
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center mb-4 border-b pb-2">
+                <h3 class="text-lg font-semibold text-gray-700">Recent Tracking</h3>
+                <button onclick="generatePDF()" class="bg-blue-100 text-blue-700 px-3 py-1 text-sm font-medium rounded-lg hover:bg-blue-200 transition">📄 Export</button>
+            </div>
+            
+            <div id="recent-entries" class="space-y-3">
+                <!-- Entries will be inserted here by JS -->
+                <p class="text-gray-500 text-center py-4">No entries yet. Start tracking your symptoms!</p>
+            </div>
+        </div>
+
+        <!-- Track (Form) -->
+        <div id="track" class="tab-content">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Log Symptom Entry</h2>
+            <div class="bg-white rounded-xl shadow-lg p-6 space-y-6">
+                <form id="symptom-form">
+
+                    <!-- Pain -->
+                    <div>
+                        <label for="pain" class="block text-base font-semibold text-gray-700 mb-2 flex justify-between items-center">
+                            <span>Pain Level (0-10)</span>
+                            <span id="pain-val" class="text-xl font-bold text-red-500">0</span>
+                        </label>
+                        <input type="range" id="pain" min="0" max="10" value="0" class="range-slider pain-scale">
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>No Pain</span>
+                            <span>Severe</span>
+                        </div>
+                    </div>
+
+                    <!-- Stiffness -->
+                    <div>
+                        <label for="stiffness" class="block text-base font-semibold text-gray-700 mb-2 flex justify-between items-center">
+                            <span>Stiffness Level (0-10)</span>
+                            <span id="stiffness-val" class="text-xl font-bold text-yellow-600">0</span>
+                        </label>
+                        <input type="range" id="stiffness" min="0" max="10" value="0" class="range-slider pain-scale">
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>No Stiffness</span>
+                            <span>Very Stiff</span>
+                        </div>
+                    </div>
+
+                    <!-- Activity -->
+                    <div>
+                        <label for="activity" class="block text-base font-semibold text-gray-700 mb-2">Activity During Entry</label>
+                        <select id="activity" class="w-full border border-gray-300 rounded-lg p-3 focus:ring-blue-500 focus:border-blue-500 transition">
+                            <option value="">Select Activity</option>
+                            <option value="Resting">Resting</option>
+                            <option value="Walking">Walking</option>
+                            <option value="Exercise">Exercise</option>
+                            <option value="Work">Work/Desk Job</option>
+                            <option value="Household">Household Tasks</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <!-- Notes -->
+                    <div>
+                        <label for="notes" class="block text-base font-semibold text-gray-700 mb-2">Notes (Optional)</label>
+                        <textarea id="notes" rows="3" class="w-full border border-gray-300 rounded-lg p-3 resize-none focus:ring-blue-500 focus:border-blue-500 transition" placeholder="How are you feeling? What helped or hurt?"></textarea>
+                    </div>
+
+                    <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 rounded-xl shadow-lg hover:bg-blue-700 transition">
+                        <span id="submit-text">💾 Save Entry</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Exercises -->
+        <div id="exercises" class="tab-content">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Suggested Exercises</h2>
+            <div class="space-y-4">
+                <div class="exercise-card bg-white p-5 rounded-xl shadow-md flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <div class="text-4xl">🤸‍♀️</div>
+                        <div>
+                            <h3 class="font-bold text-lg">Range of Motion</h3>
+                            <p class="text-sm text-gray-500">Gentle movements to maintain flexibility (15 min)</p>
+                        </div>
+                    </div>
+                    <button onclick="completeExercise('Range of Motion', 15)" class="bg-green-500 text-white px-4 py-2 rounded-full text-sm font-semibold hover:bg-green-600 transition">Done</button>
+                </div>
+                <div class="exercise-card bg-white p-5 rounded-xl shadow-md flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <div class="text-4xl">💪</div>
+                        <div>
+                            <h3 class="font-bold text-lg">Strengthening</h3>
+                            <p class="text-sm text-gray-500">Build muscle support for joints (20 min)</p>
+                        </div>
+                    </div>
+                    <button onclick="completeExercise('Strengthening', 20)" class="bg-green-500 text-white px-4 py-2 rounded-full text-sm font-semibold hover:bg-green-600 transition">Done</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Education -->
+        <div id="education" class="tab-content">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Learn About OA</h2>
+            <div class="space-y-4">
+                <div class="bg-white p-5 rounded-xl shadow-md">
+                    <h3 class="text-xl font-semibold text-blue-700 mb-2">🦴 What is Osteoarthritis?</h3>
+                    <p class="text-gray-600">Osteoarthritis (OA) is the most common form of arthritis, affecting millions worldwide. It occurs when the protective **cartilage** on the ends of your bones wears down over time, causing pain, stiffness, and loss of motion. It is often referred to as "wear and tear" arthritis.</p>
+                </div>
+                <div class="bg-white p-5 rounded-xl shadow-md">
+                    <h3 class="text-xl font-semibold text-blue-700 mb-2">💡 Key Management Tips</h3>
+                    <ul class="list-disc pl-6 text-gray-600 space-y-2">
+                        <li>**Stay Active:** Low-impact exercises like walking, swimming, and cycling are crucial for maintaining joint flexibility and strength.</li>
+                        <li>**Maintain Healthy Weight:** Excess weight increases stress on weight-bearing joints (like knees and hips), accelerating cartilage breakdown.</li>
+                        <li>**Use Heat/Cold Therapy:** Apply heat to soothe stiff joints and use cold packs to reduce acute pain and swelling.</li>
+                        <li>**Listen to Your Body:** Balance activity with rest. Don't push through sharp, intense pain.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 max-w-[600px] mx-auto bg-white border-t border-gray-200 shadow-2xl z-20">
+        <div class="flex justify-around">
+            <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn p-3 flex flex-col items-center text-blue-600 transition">
+                <span class="text-2xl">📊</span>
+                <span class="text-xs font-medium mt-1">Dashboard</span>
+            </button>
+            <button onclick="switchTab('track')" id="nav-track" class="nav-btn p-3 flex flex-col items-center text-gray-500 hover:text-blue-600 transition">
+                <span class="text-2xl">📝</span>
+                <span class="text-xs font-medium mt-1">Track</span>
+            </button>
+            <button onclick="switchTab('exercises')" id="nav-exercises" class="nav-btn p-3 flex flex-col items-center text-gray-500 hover:text-blue-600 transition">
+                <span class="text-2xl">🏃‍♀️</span>
+                <span class="text-xs font-medium mt-1">Exercises</span>
+            </button>
+            <button onclick="switchTab('education')" id="nav-education" class="nav-btn p-3 flex flex-col items-center text-gray-500 hover:text-blue-600 transition">
+                <span class="text-2xl">📚</span>
+                <span class="text-xs font-medium mt-1">Learn</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Global Modal Structure (for custom alerts/messages) -->
+    <div id="app-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 z-50 flex items-center justify-center hidden" onclick="closeModal()">
+        <div class="bg-white p-6 rounded-xl shadow-2xl w-11/12 max-w-sm" onclick="event.stopPropagation()">
+            <h3 id="modal-title" class="text-xl font-bold mb-3 text-gray-800"></h3>
+            <p id="modal-message" class="text-gray-600 mb-5"></p>
+            <button onclick="closeModal()" class="w-full bg-blue-600 text-white font-semibold py-2 rounded-lg hover:bg-blue-700 transition">Close</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // --- Global State and Initialization ---
+    let entries = [];
+    let editingEntryId = null; // Track if we are editing an existing entry
+
+    // Get DOM elements
+    const dashboardTab = document.getElementById('dashboard');
+    const trackTab = document.getElementById('track');
+    const symptomForm = document.getElementById('symptom-form');
+    const painSlider = document.getElementById('pain');
+    const stiffnessSlider = document.getElementById('stiffness');
+    const painVal = document.getElementById('pain-val');
+    const stiffnessVal = document.getElementById('stiffness-val');
+    const submitBtnText = document.getElementById('submit-text');
+    
+    const activitySelect = document.getElementById('activity');
+    const notesTextarea = document.getElementById('notes');
+
+    // Load data from localStorage on start
+    function loadData() {
+        const storedEntries = localStorage.getItem('entries');
+        if (storedEntries) {
+            entries = JSON.parse(storedEntries);
+        }
+    }
+
+    function saveData() {
+        localStorage.setItem('entries', JSON.stringify(entries));
+    }
+
+    // --- Utility Functions (Modal) ---
+    function openModal(title, message) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-message').textContent = message;
+        document.getElementById('app-modal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+        document.getElementById('app-modal').classList.add('hidden');
+    }
+
+    // --- Tab Switching Logic ---
+    function switchTab(tab) {
+        // 1. Hide all tab content
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        // 2. Show the active tab content
+        document.getElementById(tab).classList.add('active');
+
+        // 3. Reset all navigation button styles (to gray)
+        document.querySelectorAll('.nav-btn').forEach(b => {
+            b.classList.remove('text-blue-600');
+            b.classList.add('text-gray-500');
+        });
+
+        // 4. Set the active navigation button style (to blue)
+        document.getElementById('nav-' + tab).classList.remove('text-gray-500');
+        document.getElementById('nav-' + tab).classList.add('text-blue-600');
+
+        // Update view-specific data
+        if (tab === 'dashboard') {
+            updateDashboard();
+        }
+    }
+
+    // --- Dashboard and Stats ---
+
+    function updateDashboard() {
+        const container = document.getElementById('recent-entries');
+        container.innerHTML = ''; // Clear existing entries
+
+        if (entries.length === 0) {
+            container.innerHTML = '<p class="text-gray-500 text-center py-4">No entries yet. Start tracking your symptoms!</p>';
+            document.getElementById('total-entries').textContent = 0;
+            document.getElementById('avg-pain').textContent = 'N/A';
+            return;
+        }
+
+        // Stats calculation
+        document.getElementById('total-entries').textContent = entries.length;
+        
+        const oneWeekAgo = Date.now() - (7 * 24 * 60 * 60 * 1000);
+        const recentEntries = entries.filter(e => e.timestamp > oneWeekAgo);
+        
+        let avgPain = 'N/A';
+        if (recentEntries.length > 0) {
+            const totalPain = recentEntries.reduce((sum, e) => sum + parseInt(e.pain), 0);
+            avgPain = (totalPain / recentEntries.length).toFixed(1);
+        }
+        document.getElementById('avg-pain').textContent = avgPain;
+
+        // Display entries (newest first)
+        entries.slice().reverse().forEach(entry => {
+            const painColor = getPainColor(parseInt(entry.pain));
+            const stiffnessColor = getStiffnessColor(parseInt(entry.stiffness));
+            
+            const div = document.createElement('div');
+            div.className = 'bg-white p-4 rounded-lg shadow border-l-4 border-blue-500';
+            div.innerHTML = `
+                <div class="flex justify-between items-start">
+                    <div>
+                        <span class="text-xs font-semibold text-gray-500">${new Date(entry.timestamp).toLocaleDateString()} at ${new Date(entry.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    </div>
+                    <div class="space-x-2">
+                        <button onclick="prepareEditEntry(${entry.id})" class="text-blue-500 text-sm hover:text-blue-700 font-medium">Edit</button>
+                        <button onclick="deleteEntry(${entry.id})" class="text-red-500 text-sm hover:text-red-700 font-medium">Delete</button>
+                    </div>
+                </div>
+                <div class="mt-2 grid grid-cols-2 gap-2 text-sm">
+                    <p>Pain: <span class="font-bold ${painColor}">${entry.pain}/10</span></p>
+                    <p>Stiffness: <span class="font-bold ${stiffnessColor}">${entry.stiffness}/10</span></p>
+                </div>
+                <p class="text-sm mt-1 text-gray-700">Activity: <span class="font-medium">${entry.activity || 'N/A'}</span></p>
+                <p class="text-xs italic text-gray-500 mt-2 border-t pt-2">${entry.notes || 'No notes added.'}</p>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function getPainColor(value) {
+        if (value >= 8) return 'text-red-600';
+        if (value >= 5) return 'text-orange-500';
+        if (value >= 3) return 'text-yellow-600';
+        return 'text-green-600';
+    }
+    
+    function getStiffnessColor(value) {
+        if (value >= 8) return 'text-purple-600';
+        if (value >= 5) return 'text-amber-500';
+        return 'text-green-600';
+    }
+
+    // --- Form Handlers ---
+
+    // Update slider value displays
+    painSlider.addEventListener('input', () => painVal.textContent = painSlider.value);
+    stiffnessSlider.addEventListener('input', () => stiffnessVal.textContent = stiffnessSlider.value);
+
+    symptomForm.addEventListener('submit', e => {
+        e.preventDefault();
+
+        const newEntry = {
+            id: editingEntryId || Date.now(),
+            timestamp: Date.now(),
+            pain: painSlider.value,
+            stiffness: stiffnessSlider.value,
+            activity: activitySelect.value,
+            notes: notesTextarea.value.trim()
+        };
+
+        if (editingEntryId) {
+            // Update existing entry
+            entries = entries.map(e => (e.id === editingEntryId ? newEntry : e));
+            editingEntryId = null;
+        } else {
+            // Add new entry
+            entries.push(newEntry);
+        }
+
+        saveData();
+        resetForm();
+        switchTab('dashboard');
+        openModal('Entry Saved!', 'Your symptom entry has been successfully logged.');
+    });
+
+    function resetForm() {
+        symptomForm.reset();
+        painSlider.value = 0; painVal.textContent = '0';
+        stiffnessSlider.value = 0; stiffnessVal.textContent = '0';
+        editingEntryId = null;
+        submitBtnText.textContent = '💾 Save Entry';
+    }
+
+    // --- Entry Actions ---
+
+    function prepareEditEntry(id) {
+        const entry = entries.find(e => e.id === id);
+        if (!entry) return;
+
+        // Populate form
+        painSlider.value = entry.pain; painVal.textContent = entry.pain;
+        stiffnessSlider.value = entry.stiffness; stiffnessVal.textContent = entry.stiffness;
+        activitySelect.value = entry.activity;
+        notesTextarea.value = entry.notes;
+        
+        // Set state for editing
+        editingEntryId = id;
+        submitBtnText.textContent = '✏️ Update Entry';
+
+        // Switch to the track tab
+        switchTab('track');
+    }
+
+    function deleteEntry(id) {
+        // Simple confirmation via modal for better UX than alert
+        const confirmed = window.confirm('Are you sure you want to delete this entry?');
+        if (confirmed) {
+            entries = entries.filter(e => e.id !== id);
+            saveData();
+            updateDashboard();
+        }
+    }
+
+    function completeExercise(name, mins) {
+        // **FIX: Create a new log entry for the completed exercise**
+        const exerciseEntry = {
+            id: Date.now(),
+            timestamp: Date.now(),
+            // Assuming successful exercise completion means low/no pain/stiffness during the logging event
+            pain: 0, 
+            stiffness: 0, 
+            activity: name,
+            notes: `Completed ${name} routine for ${mins} minutes. Great job!`
+        };
+
+        entries.push(exerciseEntry);
+        saveData();
+        
+        openModal('Exercise Complete!', `✅ You have completed the **${name}** routine for ${mins} minutes. Your activity has been successfully logged!`);
+        
+        // Switch to dashboard immediately to see the change
+        switchTab('dashboard'); 
+    }
+
+    // --- PDF Export ---
+    function generatePDF(){
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        doc.setFont('Inter', 'normal');
+        doc.setFontSize(18);
+        doc.text("OsteoCare Companion Health Report", 20, 20);
+        doc.setFontSize(10);
+        doc.text(`Generated on: ${new Date().toLocaleString()}`, 20, 28);
+        doc.setFontSize(12);
+        
+        let y=40;
+        const margin = 20;
+        const lineHeight = 7;
+        const pageHeight = doc.internal.pageSize.height;
+
+        if(!entries.length){ 
+            doc.text("No entries available for this report.", margin, y); 
+        } else {
+            // Sort entries oldest first for chronological report
+            const sortedEntries = entries.slice().sort((a, b) => a.timestamp - b.timestamp);
+
+            sortedEntries.forEach((e,i)=>{
+                const timestampDate = new Date(e.timestamp);
+                
+                // Check if new page is needed
+                if(y + (lineHeight * 5) > pageHeight - margin) {
+                    doc.addPage(); 
+                    y = margin;
+                }
+
+                doc.setFontSize(12);
+                doc.setTextColor(25, 110, 195); // Blue color for date
+                doc.text(`Entry ${i+1}: ${timestampDate.toLocaleDateString()} - ${timestampDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, margin, y);
+                y += lineHeight;
+
+                doc.setFontSize(11);
+                doc.setTextColor(55, 65, 81); // Gray-700
+                doc.text(`Pain: ${e.pain}/10, Stiffness: ${e.stiffness}/10, Activity: ${e.activity || '—'}`, margin, y);
+                y += lineHeight;
+
+                if(e.notes){ 
+                    doc.setFontSize(10);
+                    doc.setTextColor(107, 114, 128); // Gray-500
+                    doc.text(`Notes: ${e.notes}`, margin, y); 
+                    y += lineHeight; 
+                }
+                
+                y += lineHeight / 2; // Extra space between entries
+                doc.line(margin, y, 210-margin, y); // Separator line
+                y += lineHeight / 2;
+            });
+        }
+        
+        doc.save("OsteoCare_Report.pdf");
+        openModal('Export Successful', 'Your health report has been generated as a PDF file.');
+    }
+
+    // --- Initial Setup ---
+    document.addEventListener('DOMContentLoaded', () => {
+        loadData();
+        // Initialize the view by showing the dashboard (and running updateDashboard)
+        switchTab('dashboard');
+    });
+
+</script>
+
+</body>
+</html>
