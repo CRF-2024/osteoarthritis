@@ -191,15 +191,15 @@
             <div class="space-y-4">
                 <div class="bg-white p-5 rounded-xl shadow-md">
                     <h3 class="text-xl font-semibold text-blue-700 mb-2">🦴 What is Osteoarthritis?</h3>
-                    <p class="text-gray-600">Osteoarthritis (OA) is the most common form of arthritis, affecting millions worldwide. It occurs when the protective **cartilage** on the ends of your bones wears down over time, causing pain, stiffness, and loss of motion. It is often referred to as "wear and tear" arthritis.</p>
+                    <p class="text-gray-600"><b>Osteoarthritis (OA)</b> is the most common form of arthritis, affecting millions worldwide. It occurs when the protective <b>cartilage</b> on the ends of your bones wears down over time, causing pain, stiffness, and loss of motion. It is often referred to as "wear and tear" arthritis.</p>
                 </div>
                 <div class="bg-white p-5 rounded-xl shadow-md">
                     <h3 class="text-xl font-semibold text-blue-700 mb-2">💡 Key Management Tips</h3>
                     <ul class="list-disc pl-6 text-gray-600 space-y-2">
-                        <li>**Stay Active:** Low-impact exercises like walking, swimming, and cycling are crucial for maintaining joint flexibility and strength.</li>
-                        <li>**Maintain Healthy Weight:** Excess weight increases stress on weight-bearing joints (like knees and hips), accelerating cartilage breakdown.</li>
-                        <li>**Use Heat/Cold Therapy:** Apply heat to soothe stiff joints and use cold packs to reduce acute pain and swelling.</li>
-                        <li>**Listen to Your Body:** Balance activity with rest. Don't push through sharp, intense pain.</li>
+                        <li><b>Stay Active</b> Low-impact exercises like walking, swimming, and cycling are crucial for maintaining joint flexibility and strength.</li>
+                        <li><b>Maintain Healthy Weight</b> Excess weight increases stress on weight-bearing joints (like knees and hips), accelerating cartilage breakdown.</li>
+                        <li><b>Use Heat/Cold Therapy</b> Apply heat to soothe stiff joints and use cold packs to reduce acute pain and swelling.</li>
+                        <li><b>Listen to Your Body</b> Balance activity with rest. Don't push through sharp, intense pain.</li>
                     </ul>
                 </div>
             </div>
@@ -443,7 +443,7 @@
     }
 
     function completeExercise(name, mins) {
-        // **FIX: Create a new log entry for the completed exercise**
+        // <b>FIX: Create a new log entry for the completed exercise<b>
         const exerciseEntry = {
             id: Date.now(),
             timestamp: Date.now(),
@@ -457,7 +457,7 @@
         entries.push(exerciseEntry);
         saveData();
         
-        openModal('Exercise Complete!', `✅ You have completed the **${name}** routine for ${mins} minutes. Your activity has been successfully logged!`);
+        openModal('Exercise Complete!', `✅ You have completed the <b>${name}<b> routine for ${mins} minutes. Your activity has been successfully logged!`);
         
         // Switch to dashboard immediately to see the change
         switchTab('dashboard'); 
